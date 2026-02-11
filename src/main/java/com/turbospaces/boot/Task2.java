@@ -1,11 +1,9 @@
 package com.turbospaces.boot;
 
 import java.util.ArrayList;
+import java.util.LinkedList;
 import java.util.List;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.*;
 
 // Implement method in allowRequest that will work like a rate limiter based on userId.
 public class Task2 {
@@ -60,7 +58,9 @@ public class Task2 {
 
     public static class RateLimiter {
         public long currentTimestamp;
-        public int limitPerMinute;
+        public final int limitPerMinute;
+
+        private final ConcurrentHashMap<String, List<Long>> requestsPerUser = new ConcurrentHashMap<>();
 
         public RateLimiter(int limitPerMinute, long now) {
             this.limitPerMinute = limitPerMinute;
@@ -68,11 +68,20 @@ public class Task2 {
         }
 
         // actual call of request with rate limiting logic
-        public boolean allowRequest(String identifier) {
-            return true;
+        public synchronized boolean allowRequest(String identifier) {
+            List<Long> timeStamps = requestsPerUser.computeIfAbsent(identifier, k -> new LinkedList<>());
+
+            timeStamps.removeIf(time -> time <= currentTimestamp - TimeUnit.SECONDS.toMillis(60));
+
+            if (timeStamps.size() < limitPerMinute) {
+                timeStamps.add(currentTimestamp);
+                return true;
+            }
+
+            return false;
         }
 
-        public void setNow(long now) {
+        public synchronized void setNow(long now) {
             this.currentTimestamp = now;
         }
     }

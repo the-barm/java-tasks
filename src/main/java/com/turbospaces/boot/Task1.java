@@ -3,6 +3,8 @@ package com.turbospaces.boot;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 //  Implement method doInParallel in a way it takes a list of tasks and runs them in parallel.
 //  Print a message in async manner when all tasks are completed.
@@ -32,5 +34,10 @@ public class Task1 {
     }
 
     public static void doInParallel(List<Runnable> tasks) {
+        try (ExecutorService service = Executors.newVirtualThreadPerTaskExecutor()) {
+            for (Runnable task : tasks) {
+                service.execute(task);
+            }
+        }
     }
 }
